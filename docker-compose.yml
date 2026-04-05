@@ -1,0 +1,68 @@
+services:
+  obsidian:
+    image: lscr.io/linuxserver/obsidian:latest
+    container_name: obsidian
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Asia/Ho_Chi_Minh
+    volumes:
+      - obsidian_config:/config
+      - obsidian_vault:/vaults
+    ports:
+      - "3080:3000"
+      - "3443:3001"
+      - "27124:27124"
+    shm_size: "1gb"
+    restart: unless-stopped
+    networks:
+      - default
+      - goclaw
+
+  syncthing:
+    image: syncthing/syncthing:latest
+    container_name: obsidian-syncthing
+    hostname: do-vps
+    environment:
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - syncthing_config:/var/syncthing/config
+      - obsidian_vault:/var/syncthing/data/vault
+    ports:
+      - "8384:8384"
+      - "22000:22000/tcp"
+      - "22000:22000/udp"
+    restart: unless-stopped
+    networks:
+      - default
+
+  mcp-obsidian:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+    container_name: mcp-obsidian
+    environment:
+      - OBSIDIAN_API_KEY=${OBSIDIAN_API_KEY:-}
+      - OBSIDIAN_HOST=obsidian
+      - OBSIDIAN_PORT=27123
+      - OBSIDIAN_PROTOCOL=http
+    ports:
+      - "27125:27125"
+    depends_on:
+      - obsidian
+    restart: unless-stopped
+    networks:
+      - default
+      - goclaw
+
+volumes:
+  obsidian_config:
+  obsidian_vault:
+  syncthing_config:
+
+networks:
+  default:
+  goclaw:
+    name: goclaw-compose_default
+    external: true
